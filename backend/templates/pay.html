@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hisab - Secure Payment Request</title>
+    <style>
+        :root {
+            --primary: #2563EB;
+            --primary-dark: #1D4ED8;
+            --secondary: #10B981;
+            --danger: #EF4444;
+            --background: #F8FAFC;
+            --surface: #FFFFFF;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+        }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--background);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: var(--surface);
+            padding: 32px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 400px;
+            margin: 16px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .icon-circle {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--primary);
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+        .icon-circle svg {
+            width: 32px;
+            height: 32px;
+        }
+        h1 {
+            font-size: 20px;
+            margin: 0 0 8px;
+        }
+        .amount {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 0;
+        }
+        .details-box {
+            background: var(--background);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 24px 0;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .detail-row:last-child {
+            margin-bottom: 0;
+        }
+        .label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        .value {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            width: 100%;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 12px;
+        }
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid #E2E8F0;
+        }
+        .btn-outline:hover {
+            background: var(--background);
+            color: var(--text-primary);
+            transform: none;
+            box-shadow: none;
+        }
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 24px;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="loading-state">
+        <div class="header">
+            <h1>Loading Details...</h1>
+        </div>
+    </div>
+
+    <div class="container hidden" id="error-state">
+        <div class="header">
+            <div class="icon-circle" style="background: rgba(239, 68, 68, 0.1); color: var(--danger);">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h1>Link Invalid or Expired</h1>
+        </div>
+    </div>
+
+    <div class="container hidden" id="main-state">
+        <div class="header">
+            <div class="icon-circle">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+            </div>
+            <h1><span id="creator-name">Someone</span> requested a payment</h1>
+            <p class="amount">৳ <span id="amount">0.00</span></p>
+        </div>
+
+        <div class="details-box">
+            <div class="detail-row">
+                <span class="label">Reason</span>
+                <span class="value" id="reason">N/A</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Due Date</span>
+                <span class="value" id="due-date">N/A</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Status</span>
+                <span class="value" id="status" style="color: var(--secondary)">PENDING</span>
+            </div>
+        </div>
+
+        <button class="btn" onclick="openPaymentGateway()">Pay Now</button>
+        <button class="btn btn-outline" onclick="dispute()">This is incorrect</button>
+
+        <div class="footer">
+            Powered securely by <strong>Hisab App</strong>
+        </div>
+    </div>
+
+    <script>
+        const token = window.location.pathname.split('/').pop();
+        
+        // Mock fetch for demonstration
+        setTimeout(() => {
+            fetchDebtDetails();
+        }, 1000);
+
+        async function fetchDebtDetails() {
+            try {
+                // In production: const res = await fetch(`/api/v1/public/debts/${token}`);
+                // const data = await res.json();
+                
+                // Mocking response for smooth UI demonstration
+                const data = {
+                    creator_name: "Rakib Hasan",
+                    amount: "1500.00",
+                    reason: "Dinner at Star Kabab",
+                    due_date: "25 Jul 2026",
+                    status: "PENDING"
+                };
+
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('main-state').classList.remove('hidden');
+
+                document.getElementById('creator-name').innerText = data.creator_name;
+                document.getElementById('amount').innerText = data.amount;
+                document.getElementById('reason').innerText = data.reason || 'N/A';
+                document.getElementById('due-date').innerText = data.due_date || 'N/A';
+                document.getElementById('status').innerText = data.status;
+
+            } catch (error) {
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('error-state').classList.remove('hidden');
+            }
+        }
+
+        function openPaymentGateway() {
+            alert('Redirecting to payment gateway (bKash/Nagad mock)...');
+        }
+
+        function dispute() {
+            if(confirm('Are you sure you want to dispute this amount? The sender will be notified.')) {
+                alert('Dispute submitted.');
+            }
+        }
+    </script>
+</body>
+</html>
